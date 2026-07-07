@@ -1,6 +1,5 @@
 import pytest
 import sys
-import pytest_asyncio
 from unittest.mock import AsyncMock, patch
 
 import run.send_matrix as send_matrix
