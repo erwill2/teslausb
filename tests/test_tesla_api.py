@@ -133,5 +133,29 @@ class TestTeslaApi(unittest.TestCase):
             )
             self.assertEqual(result, {'response': {'result': True, 'reason': ''}})
 
+    def test_toggle_sentry_mode_when_enabled(self):
+        with patch.object(self.api, 'is_sentry_mode_enabled') as mock_is_enabled, \
+             patch.object(self.api, 'disable_sentry_mode') as mock_disable:
+            mock_is_enabled.return_value = True
+            mock_disable.return_value = "Success: Sentry Mode Disabled"
+
+            result = self.api.toggle_sentry_mode()
+
+            mock_is_enabled.assert_called_once_with()
+            mock_disable.assert_called_once_with()
+            self.assertEqual(result, "Success: Sentry Mode Disabled")
+
+    def test_toggle_sentry_mode_when_disabled(self):
+        with patch.object(self.api, 'is_sentry_mode_enabled') as mock_is_enabled, \
+             patch.object(self.api, 'enable_sentry_mode') as mock_enable:
+            mock_is_enabled.return_value = False
+            mock_enable.return_value = "Success: Sentry Mode Enabled"
+
+            result = self.api.toggle_sentry_mode()
+
+            mock_is_enabled.assert_called_once_with()
+            mock_enable.assert_called_once_with()
+            self.assertEqual(result, "Success: Sentry Mode Enabled")
+
 if __name__ == '__main__':
     unittest.main()
