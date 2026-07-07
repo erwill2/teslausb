@@ -133,5 +133,41 @@ class TestTeslaApi(unittest.TestCase):
             )
             self.assertEqual(result, {'response': {'result': True, 'reason': ''}})
 
+    @patch('time.time')
+    def test_list_vehicles_caching(self, mock_time):
+        with patch.object(self.api, '_execute_request') as mock_execute:
+            mock_execute.return_value = {'response': ['vehicle1']}
+
+            # Scenario 1: Cache is initially empty
+            mock_time.return_value = 1000.0
+            result = self.api.list_vehicles()
+            self.assertEqual(result, {'response': ['vehicle1']})
+            mock_execute.assert_called_once_with(self.api.list_url, None, None, False)
+            self.assertEqual(self.api._list_vehicles_cache_time, 1000.0)
+
+            mock_execute.reset_mock()
+
+            # Scenario 2: Called again within 5 seconds (time = 1004.0)
+            mock_time.return_value = 1004.0
+            result = self.api.list_vehicles()
+            self.assertEqual(result, {'response': ['vehicle1']})
+            mock_execute.assert_not_called()
+
+            # Scenario 3: Called with force_refresh=True
+            mock_time.return_value = 1004.5
+            result = self.api.list_vehicles(force_refresh=True)
+            self.assertEqual(result, {'response': ['vehicle1']})
+            mock_execute.assert_called_once_with(self.api.list_url, None, None, False)
+            self.assertEqual(self.api._list_vehicles_cache_time, 1004.5)
+
+            mock_execute.reset_mock()
+
+            # Scenario 4: Called after 5 seconds
+            mock_time.return_value = 1010.0
+            result = self.api.list_vehicles()
+            self.assertEqual(result, {'response': ['vehicle1']})
+            mock_execute.assert_called_once_with(self.api.list_url, None, None, False)
+            self.assertEqual(self.api._list_vehicles_cache_time, 1010.0)
+
 if __name__ == '__main__':
     unittest.main()
