@@ -95,6 +95,17 @@ class TestTeslaApi(unittest.TestCase):
             expected_url = '{}/456//nearby_charging_sites'.format(self.api.base_url)
             mock_execute_request.assert_called_once_with(expected_url)
 
+    def test_get_vehicle_state(self):
+        self.api.tesla_api_json['id'] = 789
+        with patch.object(self.api, '_execute_request') as mock_execute_request:
+            mock_execute_request.return_value = {'response': 'mock_vehicle_state'}
+
+            result = self.api.get_vehicle_state()
+
+            self.assertEqual(result, {'response': 'mock_vehicle_state'})
+            expected_url = '{}/789/data_request/vehicle_state'.format(self.api.base_url)
+            mock_execute_request.assert_called_once_with(expected_url)
+
     def test_actuate_trunk(self):
         self.api.tesla_api_json['id'] = 'mocked_id_123'
         with patch.object(self.api, '_execute_request') as mock_execute_request:
