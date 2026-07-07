@@ -7,11 +7,11 @@ then
   REPAIR=true
 fi
 
-function recentpathfor {
-  recent=${1#*/}
-  filename=${recent##*/}
-  filedate=${filename:0:10}
-  echo "RecentClips/$filedate/$filename"
+function set_recentpathfor {
+  local recent=${1#*/}
+  local filename=${recent##*/}
+  local filedate=${filename:0:10}
+  recentpath="$BASE/RecentClips/$filedate/$filename"
 }
 
 find -L /backingfiles/snapshots/ -type f -name \*.mp4 | sort -r | {
@@ -31,7 +31,7 @@ find -L /backingfiles/snapshots/ -type f -name \*.mp4 | sort -r | {
           ln -sf "$path" "$BASE/$name"
         fi
       fi
-      recentpath=$BASE/$(recentpathfor "$name")
+      set_recentpathfor "$name"
       if [ ! -L "$recentpath" ]
       then
         echo No RecentClips link for "$path"
@@ -44,7 +44,7 @@ find -L /backingfiles/snapshots/ -type f -name \*.mp4 | sort -r | {
       fi
     elif [[ $name == RecentClips/* ]]
     then
-      recentpath=$BASE/$(recentpathfor "$name")
+      set_recentpathfor "$name"
       if [ ! -L "$recentpath" ]
       then
         echo No link for "$path"
