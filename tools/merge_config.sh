@@ -23,9 +23,24 @@ function getvarname () {
   echo "$var"
 }
 
+declare -A existing_lines
+declare -A exact_lines
+
+while IFS= read -r ex_line || [[ -n "$ex_line" ]]; do
+  if [[ -n "$ex_line" ]]; then
+    exact_lines["$ex_line"]=1
+  fi
+  if [[ "$ex_line" =~ ^[[:space:]]*#?[[:space:]]*export[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)=? ]]; then
+    ex_var="${BASH_REMATCH[1]}"
+    if [[ -z "${existing_lines[$ex_var]+set}" ]]; then
+      existing_lines["$ex_var"]="$ex_line"
+    fi
+  fi
+done < "$1"
+
 declare -A uncommented_outputs
 
-while read -r line
+while read -r line || [[ -n "$line" ]]
 do
   if [[ $line =~ ^export* ]] || [[ $line =~ ^#export* ]] || [[ $line =~ ^#\ export* ]]
   then
@@ -36,14 +51,19 @@ do
     # commented               commented               copy template
     # commented               uncommented             copy template add comment
     # uncommented             -                       copy existing
-    var=$(getvarname "$line")
-    exact=$(grep -m 1 "$line" "$1" || true)
-    if [[ "$exact" = "$line" ]]
-    then
-      echo "$exact"
+    if [[ "$line" =~ ^[[:space:]]*#?[[:space:]]*export[[:space:]]+([A-Za-z_][A-Za-z0-9_]*)=? ]]; then
+      var="${BASH_REMATCH[1]}"
+    else
+      echo "Unexpected error parsing: $line" >&2
+      exit 1
+    fi
+
+    if [[ -n "${exact_lines[$line]:-}" ]]; then
+      echo "$line"
       continue
     fi
-    existing=$(grep -m 1 "export $var" "$1" || true)
+
+    existing="${existing_lines[$var]:-}"
     if [[ -z "$existing" ]]
     then
       # setting doesn't exist in existing config
